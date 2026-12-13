@@ -1281,6 +1281,8 @@ export interface ActivityDay {
 export interface TemplateActivity {
   templateId: string;
   calls: number;
+  // Of those calls, the ones written up. Left out by older servers.
+  writeUps?: number;
 }
 
 // GET /org/activity?from&to&compareFrom&compareTo&tz, all times ISO, tz an
@@ -1313,6 +1315,66 @@ export interface OrgMemberActivityResponse {
   // Every day in the period, days without calls included.
   daily: ActivityDay[];
   templates: TemplateActivity[];
+}
+
+// GET /org/activity/templates/:templateId, with the query /org/activity takes:
+// how one template was used in a period, for the panel's template view. A
+// template with no calls in the workspace reads as zeros; the same errors as
+// /org/activity, and 400 for an id that isn't a template id.
+export const ORG_ACTIVITY_TEMPLATES_PATH = "/org/activity/templates";
+
+export interface TemplateMemberActivity {
+  actorId: string;
+  name: string | null;
+  email: string | null;
+  pictureUrl: string | null;
+  calls: number;
+  talkSeconds: number;
+  writeUps: number;
+}
+
+export interface OrgTemplateActivityResponse {
+  templateId: string;
+  totals: Omit<ActivityTotals, "activeCallers">;
+  previousTotals: Omit<ActivityTotals, "activeCallers">;
+  // People in the workspace now who used it in the period, most calls first.
+  members: TemplateMemberActivity[];
+  // Calls that used it by people who have since left; counted in totals.
+  formerMemberCalls: number;
+  // Every day in the period, days without calls included.
+  daily: ActivityDay[];
+}
+
+// GET /org/activity/calls?from&to[&actorId][&templateId][&order][&limit][&cursor]:
+// the calls behind the panel's numbers, most recent first, a page at a time.
+// Facts about each call only: never its title, notes, transcript or answers.
+// `order=longest` gives the longest calls instead, one page with no cursor.
+// The same access and errors as /org/activity.
+export const ORG_ACTIVITY_CALLS_PATH = "/org/activity/calls";
+export const ORG_ACTIVITY_CALLS_PAGE = 25;
+export const ORG_ACTIVITY_CALLS_MAX_PAGE = 100;
+
+export type ActivityCallOrder = "recent" | "longest";
+
+export interface ActivityCall {
+  id: string;
+  actorId: string;
+  startedAt: string;
+  durationSeconds: number;
+  // Null when no template was used, or the one used has since been deleted.
+  templateId: string | null;
+  // Template answers caught (confirmed or partial) out of those asked. Both 0
+  // when the call used no template.
+  answersCaptured: number;
+  answersAsked: number;
+  // "pending" while the call is being finished, "failed" if that failed.
+  status: "ready" | "pending" | "failed";
+}
+
+export interface OrgCallsResponse {
+  calls: ActivityCall[];
+  // Pass back as `cursor` for the next page; null on the last.
+  nextCursor: string | null;
 }
 
 export interface MyWorkspace {

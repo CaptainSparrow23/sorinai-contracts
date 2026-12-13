@@ -166,6 +166,19 @@ export const ORG_ACTIVITY_MAX_DAYS = 92;
 // "business_required" as GET /org/activity; 404 "not_found" for someone who
 // isn't in the workspace now.
 export const ORG_ACTIVITY_MEMBERS_PATH = "/org/activity/members";
+// GET /org/activity/templates/:templateId, with the query /org/activity takes:
+// how one template was used in a period, for the panel's template view. A
+// template with no calls in the workspace reads as zeros; the same errors as
+// /org/activity, and 400 for an id that isn't a template id.
+export const ORG_ACTIVITY_TEMPLATES_PATH = "/org/activity/templates";
+// GET /org/activity/calls?from&to[&actorId][&templateId][&order][&limit][&cursor]:
+// the calls behind the panel's numbers, most recent first, a page at a time.
+// Facts about each call only: never its title, notes, transcript or answers.
+// `order=longest` gives the longest calls instead, one page with no cursor.
+// The same access and errors as /org/activity.
+export const ORG_ACTIVITY_CALLS_PATH = "/org/activity/calls";
+export const ORG_ACTIVITY_CALLS_PAGE = 25;
+export const ORG_ACTIVITY_CALLS_MAX_PAGE = 100;
 // Upper bound on how many sessions the list endpoint returns in one response
 // (and its default when no `limit` is given). Caps the "fetch all" payload.
 export const CHAT_SESSIONS_MAX_LIMIT = 500;

@@ -735,6 +735,7 @@ export interface ActivityDay {
 export interface TemplateActivity {
     templateId: string;
     calls: number;
+    writeUps?: number;
 }
 export interface OrgActivityResponse {
     totals: ActivityTotals;
@@ -751,6 +752,42 @@ export interface OrgMemberActivityResponse {
     previousTotals: Omit<ActivityTotals, "activeCallers">;
     daily: ActivityDay[];
     templates: TemplateActivity[];
+}
+export declare const ORG_ACTIVITY_TEMPLATES_PATH = "/org/activity/templates";
+export interface TemplateMemberActivity {
+    actorId: string;
+    name: string | null;
+    email: string | null;
+    pictureUrl: string | null;
+    calls: number;
+    talkSeconds: number;
+    writeUps: number;
+}
+export interface OrgTemplateActivityResponse {
+    templateId: string;
+    totals: Omit<ActivityTotals, "activeCallers">;
+    previousTotals: Omit<ActivityTotals, "activeCallers">;
+    members: TemplateMemberActivity[];
+    formerMemberCalls: number;
+    daily: ActivityDay[];
+}
+export declare const ORG_ACTIVITY_CALLS_PATH = "/org/activity/calls";
+export declare const ORG_ACTIVITY_CALLS_PAGE = 25;
+export declare const ORG_ACTIVITY_CALLS_MAX_PAGE = 100;
+export type ActivityCallOrder = "recent" | "longest";
+export interface ActivityCall {
+    id: string;
+    actorId: string;
+    startedAt: string;
+    durationSeconds: number;
+    templateId: string | null;
+    answersCaptured: number;
+    answersAsked: number;
+    status: "ready" | "pending" | "failed";
+}
+export interface OrgCallsResponse {
+    calls: ActivityCall[];
+    nextCursor: string | null;
 }
 export interface MyWorkspace {
     id: string;
