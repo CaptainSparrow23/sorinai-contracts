@@ -179,6 +179,15 @@ export const ORG_ACTIVITY_TEMPLATES_PATH = "/org/activity/templates";
 export const ORG_ACTIVITY_CALLS_PATH = "/org/activity/calls";
 export const ORG_ACTIVITY_CALLS_PAGE = 25;
 export const ORG_ACTIVITY_CALLS_MAX_PAGE = 100;
+// GET /org/activity/live: the workspace's calls being recorded right now, each
+// listed once its first words are transcribed and its note is saved (an app
+// too old to save the note first shows its calls only once they have ended).
+// When one ends it leaves this list; /org/activity/calls has it under the same
+// id once it is saved, "pending" at first: usually within seconds, up to about
+// a minute for a call with a template. Facts only, as for finished calls:
+// never a title, notes, transcript or who else is on the call. The same access
+// as /org/activity: admins, with Business or its trial.
+export const ORG_ACTIVITY_LIVE_PATH = "/org/activity/live";
 // Upper bound on how many sessions the list endpoint returns in one response
 // (and its default when no `limit` is given). Caps the "fetch all" payload.
 export const CHAT_SESSIONS_MAX_LIMIT = 500;

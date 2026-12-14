@@ -1377,6 +1377,35 @@ export interface OrgCallsResponse {
   nextCursor: string | null;
 }
 
+// GET /org/activity/live: the workspace's calls being recorded right now, each
+// listed once its first words are transcribed and its note is saved (an app
+// too old to save the note first shows its calls only once they have ended).
+// When one ends it leaves this list; /org/activity/calls has it under the same
+// id once it is saved, "pending" at first: usually within seconds, up to about
+// a minute for a call with a template. Facts only, as for finished calls:
+// never a title, notes, transcript or who else is on the call. The same access
+// as /org/activity: admins, with Business or its trial.
+export const ORG_ACTIVITY_LIVE_PATH = "/org/activity/live";
+
+export interface LiveCall {
+  // The id the call keeps once it ends, in /org/activity/calls.
+  id: string;
+  actorId: string;
+  // When it started, as the finished call will carry it (by the app's clock).
+  startedAt: string;
+  // How long it has run when this answer was made, by the server's clock.
+  elapsedSeconds: number;
+  // The template it is filling; null for none.
+  templateId: string | null;
+}
+
+export interface OrgLiveCallsResponse {
+  calls: LiveCall[];
+  // False for a short while after the server restarts, while the apps
+  // reconnect: a call missing from the list then may still be running.
+  isSettled: boolean;
+}
+
 export interface MyWorkspace {
   id: string;
   name: string;

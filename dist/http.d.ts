@@ -789,6 +789,18 @@ export interface OrgCallsResponse {
     calls: ActivityCall[];
     nextCursor: string | null;
 }
+export declare const ORG_ACTIVITY_LIVE_PATH = "/org/activity/live";
+export interface LiveCall {
+    id: string;
+    actorId: string;
+    startedAt: string;
+    elapsedSeconds: number;
+    templateId: string | null;
+}
+export interface OrgLiveCallsResponse {
+    calls: LiveCall[];
+    isSettled: boolean;
+}
 export interface MyWorkspace {
     id: string;
     name: string;
