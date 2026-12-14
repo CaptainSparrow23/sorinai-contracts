@@ -1,19 +1,14 @@
-// Shared decorative tint palette: the colour a user picks for a manual event
-// (the coloured bar in the agenda) AND the auto-assigned meeting-avatar tints
-// (sorinai-frontend avatarColor.ts hashes into this same list). One source of
-// truth so events and avatars stay visually consistent. Saturated enough to read
-// as the thin agenda bar; ordered by hue. Provider events have no stored colour
-// and fall back to a hashed tint from this list.
+// The app's avatarColor.ts hashes into this list: reordering it recolours every avatar.
 export const MANUAL_EVENT_COLORS = [
-    "#d06b5a", // coral red
-    "#c97b54", // terracotta
-    "#e0b24a", // gold
-    "#9aa84e", // olive
-    "#6fae6f", // green
-    "#4a9d8e", // teal
-    "#5a8bc2", // blue
-    "#8b7fd6", // lavender
-    "#b56fbf", // orchid
-    "#d67b9c", // rose
+    "#d06b5a",
+    "#c97b54",
+    "#e0b24a",
+    "#9aa84e",
+    "#6fae6f",
+    "#4a9d8e",
+    "#5a8bc2",
+    "#8b7fd6",
+    "#b56fbf",
+    "#d67b9c",
 ];
 export const MANUAL_EVENT_TITLE_MAX_LENGTH = 200;

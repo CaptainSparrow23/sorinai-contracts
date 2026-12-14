@@ -25,11 +25,7 @@ export const CAPTURE_TRANSPORTS = {
     RECALL_DESKTOP_SDK: "recall_desktop_sdk"
 };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-// Hard cap on the inline screenshot payload (base64 characters). The WS server
-// closes the WHOLE connection (1009) on frames over its 512KiB maxPayload —
-// there is no per-message error for oversize frames — so the client must stay
-// well under it and this cap is the server-side defense. 400K base64 chars
-// (~300KB JPEG) leaves ~112KiB of headroom for the rest of the message.
+// Frames over the WS server's 512KiB maxPayload close the whole connection (1009): keep well under it.
 export const COPILOT_PROMPT_IMAGE_MAX_BASE64_CHARS = 400_000;
 export function isClientMessage(value) {
     if (!isRecord(value) || typeof value.type !== "string") {
@@ -53,8 +49,6 @@ export function isClientMessage(value) {
             return false;
     }
 }
-// SESSION_PING is a connection-level keepalive: `sessionId` is optional (omitted
-// when idle, a matching active session's id when in a call), `sentAt` required.
 function isSessionPingMessage(value) {
     if (typeof value.sentAt !== "string") {
         return false;
@@ -72,9 +66,7 @@ function isTimestampedSessionMessage(value, timeKey) {
     }
     return true;
 }
-// Absent is fine (older clients); present must be a short non-blank string.
-// IANA validity is the server's job — a wrong guess here would reject the
-// whole session start.
+// Don't validate IANA here: a wrong guess would reject the whole session start.
 function isOptionalTimeZone(value) {
     return (value === undefined ||
         (typeof value === "string" &&
@@ -117,15 +109,12 @@ function isCalendarAttendeePreview(value) {
 function isCalendarEventSource(value) {
     return value === "google" || value === "microsoft" || value === "manual";
 }
-// Exported: POST /chat validates ChatRequest.image with it.
 export function isCopilotPromptImage(value) {
     return (isRecord(value) &&
         value.mediaType === "image/jpeg" &&
         typeof value.base64 === "string" &&
         value.base64.length > 0 &&
         value.base64.length <= COPILOT_PROMPT_IMAGE_MAX_BASE64_CHARS &&
-        // Single linear pass (~1ms at the cap); rejects data: prefixes, newlines,
-        // and anything a provider would bounce, before a model call is spent on it.
         /^[A-Za-z0-9+/]+={0,2}$/.test(value.base64));
 }
 function isTranscriptIngestMessage(value) {

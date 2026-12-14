@@ -40,9 +40,6 @@ export interface SessionStartMessage {
   startedAt: string;
   captureConfig: CaptureConfig;
   calendarContext?: CalendarEvent | null;
-  // The client's IANA zone (e.g. "Europe/London"), so the server can render
-  // startedAt as the user's local date for the AI prompts. Optional: older
-  // clients omit it and the server falls back to UTC.
   timeZone?: string;
 }
 
@@ -63,16 +60,10 @@ export interface SessionStopMessage {
 
 export interface SessionPingMessage {
   type: typeof CLIENT_MESSAGE_TYPES.SESSION_PING;
-  // Optional: a connection-level keepalive carries no session; an in-call ping
-  // echoes the active session id so the server can correlate it.
   sessionId?: string;
   sentAt: string;
 }
 
-// Sent by a reconnecting client to rebind to a still-live session that was
-// orphaned (not yet finalized) after its socket dropped. The server replies
-// with SESSION_STARTED on success, or SESSION_ERROR{code:"resume_unavailable"}
-// if the grace window has already lapsed and the session was finalized.
 export interface SessionResumeMessage {
   type: typeof CLIENT_MESSAGE_TYPES.SESSION_RESUME;
   sessionId: string;
@@ -142,15 +133,9 @@ export interface TranscriptParticipantIngestMessage {
 
 export type CopilotIntent = "ask" | "help";
 
-// Hard cap on the inline screenshot payload (base64 characters). The WS server
-// closes the WHOLE connection (1009) on frames over its 512KiB maxPayload —
-// there is no per-message error for oversize frames — so the client must stay
-// well under it and this cap is the server-side defense. 400K base64 chars
-// (~300KB JPEG) leaves ~112KiB of headroom for the rest of the message.
+// Frames over the WS server's 512KiB maxPayload close the whole connection (1009): keep well under it.
 export const COPILOT_PROMPT_IMAGE_MAX_BASE64_CHARS = 400_000;
 
-// One screenshot of the user's screen, attached by the in-call composer's eye
-// toggle. Raw base64 — no `data:` prefix, no newlines.
 export interface CopilotPromptImage {
   mediaType: "image/jpeg";
   base64: string;
@@ -186,21 +171,11 @@ export type QualificationFieldStatus =
   | "confirmed"
   | "not_applicable";
 
-// One resolved notes edit for the in-call notepad, produced by the copilot's
-// edit_notes tool during an `ask`. Mirrors the backend's folded NoteBlockChange:
-// per target block, at most one replace-or-delete plus inserted siblings. The
-// server resolves ops against the prompt snapshot but persists NOTHING — the
-// renderer's editor owns the doc and applies these by content match, so a block
-// the user edited meanwhile is skipped, never clobbered (Tidy's posture).
 export interface CopilotNotesEditChange {
-  // The target's path in the prompt snapshot ([topIdx] or [topIdx, itemIdx]).
-  // Null only for append, which targets nothing.
   path: number[] | null;
-  // The block as the model saw it — the client's staleness check. Null = append.
   matchNode: TiptapNode | null;
-  // What happens to the block itself: null = keep, [] = delete, nodes = replace.
+  // null = keep the block, [] = delete it, nodes = replace it.
   replaceWith: TiptapNode[] | null;
-  // Nodes inserted after the block (or at the doc end for append), in op order.
   insertAfter: TiptapNode[];
 }
 
@@ -208,9 +183,6 @@ export interface QualificationFieldEvidence {
   snapshotId: string;
   segmentIndex: number;
   speakerLabel: string | null;
-  // Raw speaker id for the cited segment. On the manual path this is the audio
-  // channel ("host"/"guest"), which the UI relabels to "You"/the candidate's
-  // name. Optional: rows persisted before this field lack it.
   speakerId?: string | null;
   quote: string;
   receivedAt: string;
@@ -223,9 +195,7 @@ export interface QualificationFieldState {
   status: QualificationFieldStatus;
   evidence: QualificationFieldEvidence[];
   lastUpdatedAt: string | null;
-  // "ai" (the default) while the value is owned by the qualification engine;
-  // "user" once a recruiter has manually overridden it. Absent on records
-  // written before this field existed — read paths must treat missing as "ai".
+  // Missing means "ai": older records have no origin.
   origin?: "ai" | "user";
 }
 
@@ -249,11 +219,7 @@ export interface SessionErrorMessage {
     | "no_active_session"
     | "resume_unavailable"
     | "unsupported_message"
-    // The desktop build is older than the backend supports: no meeting may
-    // start until the app is updated (quit and reopen installs it).
     | "update_required"
-    // The account's recording minutes are used up: this start is refused. A
-    // meeting already running is never sent it.
     | "recording_minutes_used_up";
   message: string;
 }
@@ -279,9 +245,6 @@ export interface SessionArtifactStatusMessage {
   type: typeof SERVER_MESSAGE_TYPES.SESSION_ARTIFACT_STATUS;
   sessionId: string;
   occurredAt: string;
-  // "values_ready" = the qualification VALUES are resolved + persisted (the sheet
-  // can unlock) while the filled document is still rendering async in the worker.
-  // The worker later emits "ready" (with `artifact`) or "failed" for the document.
   status: "pending" | "values_ready" | "ready" | "failed";
   artifact?: SessionArtifactRef;
   message?: string;
@@ -289,33 +252,26 @@ export interface SessionArtifactStatusMessage {
 
 export interface SessionPongMessage {
   type: typeof SERVER_MESSAGE_TYPES.SESSION_PONG;
-  // Present only when the ping carried a matching active session.
   sessionId?: string;
   receivedAt: string;
 }
 
-// Pushed to a teammate's open windows when a meeting is shared with them. Not
-// tied to a live session; offline recipients find it in GET /shared-with-me.
 export interface MeetingSharedMessage {
   type: typeof SERVER_MESSAGE_TYPES.MEETING_SHARED;
   sessionId: string;
   organizationId: string;
   title: string;
-  // email: as on SharedMeetingSummary.
   sharedBy: { name: string | null; email?: string | null };
   note: string | null;
   sharedAt: string;
 }
 
-// Someone added you to a shared folder: re-read the folders and the bell.
 export interface FolderAddedMessage {
   type: typeof SERVER_MESSAGE_TYPES.FOLDER_ADDED;
   organizationId: string;
   folderId: string;
 }
 
-// A chat (Claude, ChatGPT or Sorinai's own) made a template for you: re-read
-// the template list.
 export interface TemplateAddedMessage {
   type: typeof SERVER_MESSAGE_TYPES.TEMPLATE_ADDED;
   organizationId: string | null;
@@ -358,8 +314,6 @@ export function isClientMessage(value: unknown): value is ClientMessage {
   }
 }
 
-// SESSION_PING is a connection-level keepalive: `sessionId` is optional (omitted
-// when idle, a matching active session's id when in a call), `sentAt` required.
 function isSessionPingMessage(value: Record<string, unknown>): boolean {
   if (typeof value.sentAt !== "string") {
     return false;
@@ -386,9 +340,7 @@ function isTimestampedSessionMessage(
   return true;
 }
 
-// Absent is fine (older clients); present must be a short non-blank string.
-// IANA validity is the server's job — a wrong guess here would reject the
-// whole session start.
+// Don't validate IANA here: a wrong guess would reject the whole session start.
 function isOptionalTimeZone(value: unknown): boolean {
   return (
     value === undefined ||
@@ -449,7 +401,6 @@ function isCalendarEventSource(value: unknown): boolean {
   return value === "google" || value === "microsoft" || value === "manual";
 }
 
-// Exported: POST /chat validates ChatRequest.image with it.
 export function isCopilotPromptImage(value: unknown): value is CopilotPromptImage {
   return (
     isRecord(value) &&
@@ -457,8 +408,6 @@ export function isCopilotPromptImage(value: unknown): value is CopilotPromptImag
     typeof value.base64 === "string" &&
     value.base64.length > 0 &&
     value.base64.length <= COPILOT_PROMPT_IMAGE_MAX_BASE64_CHARS &&
-    // Single linear pass (~1ms at the cap); rejects data: prefixes, newlines,
-    // and anything a provider would bounce, before a model call is spent on it.
     /^[A-Za-z0-9+/]+={0,2}$/.test(value.base64)
   );
 }

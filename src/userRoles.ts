@@ -1,12 +1,4 @@
-// The user's self-declared role, set in Settings and stored on their profile.
-// One source of truth: the settings picker renders these options and the backend
-// validates the PATCH body against the same list.
-//
-// The SLUG is what gets stored and what reaches the model — labels are display
-// only, so re-wording a label later never orphans a stored row. Deliberately a
-// plain text column rather than a pgEnum: this list will churn as we learn who
-// actually uses the product, and an enum would make every wording change a
-// migration.
+// Slugs are stored on profiles: reword a label freely, never rename a slug.
 export const USER_ROLE_IDS = [
   "sales",
   "recruiting",
@@ -42,9 +34,4 @@ export function isUserRoleId(value: unknown): value is UserRoleId {
   );
 }
 
-// Hard cap on the free-text "About you" paragraph. It rides the copilot's CACHED
-// developer-prompt prefix on every request of a session, so it is a standing
-// token cost per user, not a one-off — hence a real limit rather than a nominal
-// one. Enforced on both sides: maxLength in the settings textarea, and a 400 from
-// the profile PATCH (a client could always post directly).
 export const USER_CONTEXT_MAX_CHARACTERS = 1500;
