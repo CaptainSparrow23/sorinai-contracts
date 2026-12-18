@@ -7,6 +7,13 @@ export function hasHanOrKana(text) {
 export function countHanOrKana(text) {
     return text.match(HAN_OR_KANA_ALL)?.length ?? 0;
 }
+const HANGUL_ALL = /\p{Script=Hangul}/gu;
+export function hasHangul(text) {
+    return /\p{Script=Hangul}/u.test(text);
+}
+export function countHangul(text) {
+    return text.match(HANGUL_ALL)?.length ?? 0;
+}
 const NO_SPACE_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\u30a0-\u30ff\uff00-\uffef]/u;
 function isNoSpaceScript(char) {
     return NO_SPACE_SCRIPT.test(char);
